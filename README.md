@@ -25,3 +25,8 @@ Open `index.html` directly in any modern browser (Chrome, Edge, Firefox), or hos
   - **"Check My Answer" Mode** for comparing hand calculations against the solver
   - **G·V = I Matrix & KCL Inspector** for viva walkthroughs
   - **PNG Schematic Export** & **CSV Results Export**
+  - Project Files
+index.html, styles.css, solver.js, presets.js, app.js — Main web application
+PROMPTS.md — Complete chronological prompt log
+VIVA_SOLVER_GUIDE.md — Concise Viva preparation guide for G·V = I / MNA
+REPORT_10_CIRCUITS.md — Hand-checked calculations for 10 DC circuits verified against simulator output
