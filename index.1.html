@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircuitSim Pro — DC Circuit Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Window / File Header Bar -->
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <span class="app-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+            <path d="M4 12h3l2-5 3 10 3-8 2 3h3" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <strong class="title-text">CircuitSim Pro</strong>
+        <span class="title-sep">—</span>
+        <span id="doc-filename" class="title-filename">voltage_divider.json</span>
+        <span id="doc-modified" class="title-modified hidden">— [Modified]</span>
+      </div>
+
+      <div class="titlebar-actions">
+        <button id="btn-new" class="tb-pill" title="New blank schematic (Ctrl+N)">New</button>
+        <button id="btn-open" class="tb-pill" title="Load schematic JSON file">Load</button>
+        <button id="btn-save" class="tb-pill" title="Save schematic JSON file (Ctrl+S)">Save</button>
+        <button id="btn-export-png" class="tb-pill" title="Export schematic as high-res PNG image">Export PNG</button>
+        <button id="btn-export-pdf" class="tb-pill tb-pill-pdf" title="Download 2-page PDF Engineering Report (Schematic, Tables, V-I & P Graphs)">PDF Report</button>
+        <span class="tb-divider"></span>
+        <button id="btn-undo" class="tb-pill" title="Undo (Ctrl+Z)">Undo</button>
+        <button id="btn-redo" class="tb-pill" title="Redo (Ctrl+Y)">Redo</button>
+        <button id="btn-rotate" class="tb-pill" title="Rotate selected or active tool 90° (R)">Rotate</button>
+        <button id="btn-delete" class="tb-pill" title="Delete selected (Delete / Backspace)">Delete</button>
+        <span class="tb-divider"></span>
+        <button id="btn-check-answer" class="tb-pill tb-pill-accent" title="Check your hand calculations against the solver">Check Answer</button>
+        <button id="btn-matrix-modal" class="tb-pill tb-pill-info" title="Inspect nodal matrix G·V = I and KCL equations">G·V = I</button>
+        <button id="btn-thevenin" class="tb-pill tb-pill-thev" title="One-Click Thevenin &amp; Norton Equivalent Generator">Thevenin</button>
+        <button id="btn-import" class="tb-pill tb-pill-import" title="Import SPICE Netlist or Schematic Image">Import</button>
+        <button id="btn-3d-view" class="tb-pill tb-pill-3d" title="Interactive 3D Breadboard Circuit View (attach, move &amp; remove components)">🧊 3D View</button>
+        <button id="btn-theme" class="tb-pill" title="Toggle Dark / Light Mode">🌙 Dark</button>
+        <button id="btn-copilot" class="tb-pill tb-pill-copilot" title="Open CircuitSim AI Copilot">✨ AI Copilot</button>
+      </div>
+      <input type="file" id="file-input" accept=".json,.asc.json" class="hidden" />
+    </header>
+
+    <!-- Primary Schematic Ribbon Toolbar -->
+    <nav class="toolbar" aria-label="Schematic tools">
+      <div class="toolbar-tools">
+        <button class="tool-btn active" data-tool="select" title="Select, move, edit, or click switches (Esc)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M5 3l14 10-6.2 1.2L15.5 20l-2.4 1-2.7-5.8L5 19V3z" stroke="#1e293b" stroke-width="1.7" fill="#cbd5e1" stroke-linejoin="round"/>
+          </svg>
+          <span>Select</span>
+        </button>
+
+        <button class="tool-btn" data-tool="wire" title="Draw orthogonal wires (W)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M4 20l5-5m6-6l5-5" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="9.5" cy="14.5" r="2.2" stroke="#1e293b" stroke-width="1.7" fill="#fff"/>
+            <circle cx="14.5" cy="9.5" r="2.2" stroke="#1e293b" stroke-width="1.7" fill="#fff"/>
+          </svg>
+          <span>Wire</span>
+        </button>
+
+        <button class="tool-btn" data-tool="resistor" title="Place Resistor (1)">
+          <svg width="26" height="22" viewBox="0 0 28 24" fill="none">
+            <path d="M2 12h4l2-4.5 3 9 3-9 3 9 3-9 2 4.5h4" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Resistor</span>
+        </button>
+
+        <button class="tool-btn" data-tool="vsource" title="Place DC Voltage Source (2)">
+          <svg width="24" height="22" viewBox="0 0 24 24" fill="none">
+            <line x1="2" y1="12" x2="6" y2="12" stroke="#1e293b" stroke-width="1.8"/>
+            <rect x="6" y="6" width="9" height="12" rx="1" stroke="#1e293b" stroke-width="1.7" fill="#fff"/>
+            <line x1="15" y1="12" x2="22" y2="12" stroke="#1e293b" stroke-width="1.8"/>
+            <path d="M18.5 7v4m-2-2h4" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <span>Voltage Source</span>
+        </button>
+
+        <button class="tool-btn" data-tool="ground" title="Place Ground 0V Reference (3)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4v8M5 12h14M7.5 15.5h9M10 19h4" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span>Ground</span>
+        </button>
+
+        <button class="tool-btn" data-tool="switch" title="Place Toggle Switch (4)">
+          <svg width="24" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M2 15h5M17 15h5M7.5 14l9-6.5" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="7" cy="15" r="2" fill="#fff" stroke="#1e293b" stroke-width="1.7"/>
+            <circle cx="17" cy="15" r="2" fill="#fff" stroke="#1e293b" stroke-width="1.7"/>
+          </svg>
+          <span>Switch</span>
+        </button>
+
+        <button class="tool-btn" data-tool="isource" title="Place DC Current Source (5)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="7.5" stroke="#1e293b" stroke-width="1.7" fill="#fff"/>
+            <path d="M12 16V8m0 0l-3 3m3-3l3 3" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Current Source</span>
+        </button>
+
+        <button class="tool-btn" data-tool="opamp" title="Place Ideal DC Op-Amp (6)">
+          <svg width="24" height="22" viewBox="0 0 26 24" fill="none">
+            <path d="M5 4l15 8-15 8V4z" stroke="#1e293b" stroke-width="1.7" fill="#fff" stroke-linejoin="round"/>
+            <path d="M2 8.5h3M2 15.5h3M20 12h4" stroke="#1e293b" stroke-width="1.6"/>
+            <path d="M7.5 8.5h3M9 7v3M7.5 15.5h3" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Op-Amp</span>
+        </button>
+
+        <div class="toolbar-sep"></div>
+
+        <button id="btn-run" class="tool-btn tool-btn-run running" title="Run / Toggle live DC simulation (F5 / Enter)">
+          <svg id="run-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M7 5l12 7-12 7V5z" stroke="#166534" stroke-width="1.8" fill="#86efac" stroke-linejoin="round"/>
+          </svg>
+          <span id="run-btn-label">Run</span>
+        </button>
+
+        <button class="tool-btn" data-tool="probe" title="Probe node voltages, differential ΔV, and branch currents (P)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v4m-2 0h4v7l-2 5-2-5V7z" stroke="#1e293b" stroke-width="1.7" fill="#e2e8f0" stroke-linejoin="round"/>
+            <line x1="8" y1="10" x2="16" y2="10" stroke="#1e293b" stroke-width="1.6"/>
+          </svg>
+          <span>Probe</span>
+        </button>
+
+        <div class="toolbar-sep"></div>
+
+        <button id="tb-btn-undo" class="tool-btn tool-btn-compact" title="Undo last action (Ctrl+Z)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M9 14L4 9l5-5" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 9h10.5a5.5 5.5 0 010 11H11" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="tb-btn-redo" class="tool-btn tool-btn-compact" title="Redo last undone action (Ctrl+Y)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M15 14l5-5-5-5" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 9H9.5a5.5 5.5 0 000 11H13" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span>Redo</span>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="toolbar-search-wrap">
+          <input id="toolbar-search" type="search" placeholder="Search components..." aria-label="Search components" />
+        </div>
+        <button id="btn-settings" class="utility-btn" title="Simulator settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3" stroke="#334155" stroke-width="2"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="#334155" stroke-width="1.6"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+        <button id="btn-help" class="utility-btn" title="Help, keyboard shortcuts, and test suite">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#334155" stroke-width="1.8"/>
+            <path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5m0 3h.01" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Help</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main 3-Pane Workspace -->
+    <main class="workspace">
+      <!-- Left Panel: Component Library + Verified Course Circuits -->
+      <aside class="sidebar-left" aria-label="Component Library">
+        <div class="sidebar-section-header">COMPONENT LIBRARY</div>
+        <div class="filter-box">
+          <input id="library-filter" type="search" placeholder="Filter..." aria-label="Filter component library" />
+          <svg class="filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="#64748b" stroke-width="2"/>
+            <path d="M20 20l-3.5-3.5" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div id="component-tree" class="component-tree">
+          <div class="lib-group" data-group="passive">
+            <div class="lib-group-title">Passive &amp; Connections</div>
+            <button class="lib-item active" data-tool="resistor" data-keywords="resistor ohm passive">
+              <span class="lib-label">Resistor</span>
+              <canvas class="lib-3d-canvas" data-comp3d="resistor" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="capacitor" data-keywords="capacitor cap farad rc transient charge">
+              <span class="lib-label">Capacitor (RC)</span>
+              <canvas class="lib-3d-canvas" data-comp3d="capacitor" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="wire" data-keywords="wire node trace connection">
+              <span class="lib-label">Wire</span>
+              <canvas class="lib-3d-canvas" data-comp3d="wire" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="switch" data-keywords="switch toggle spst open close">
+              <span class="lib-label">Switch (SPST)</span>
+              <canvas class="lib-3d-canvas" data-comp3d="switch" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="pushbutton" data-keywords="pushbutton momentary button switch transient">
+              <span class="lib-label">Pushbutton</span>
+              <canvas class="lib-3d-canvas" data-comp3d="pushbutton" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="dpdt" data-keywords="dpdt double pole switch toggle">
+              <span class="lib-label">DPDT Switch</span>
+              <canvas class="lib-3d-canvas" data-comp3d="dpdt" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="relay" data-keywords="relay coil dc switch electromagnetic">
+              <span class="lib-label">DC Relay</span>
+              <canvas class="lib-3d-canvas" data-comp3d="relay" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+          </div>
+
+          <div class="lib-group" data-group="sources">
+            <div class="lib-group-title">Sources &amp; Reference</div>
+            <button class="lib-item" data-tool="vsource" data-keywords="dc voltage source battery power supply">
+              <span class="lib-label">DC Voltage Source</span>
+              <canvas class="lib-3d-canvas" data-comp3d="vsource" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="isource" data-keywords="dc current source norton">
+              <span class="lib-label">Current Source</span>
+              <canvas class="lib-3d-canvas" data-comp3d="isource" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="ground" data-keywords="ground gnd 0v reference earth">
+              <span class="lib-label">Ground</span>
+              <canvas class="lib-3d-canvas" data-comp3d="ground" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+          </div>
+
+          <div class="lib-group" data-group="instruments">
+            <div class="lib-group-title">Active, Instruments &amp; Labels</div>
+            <button class="lib-item" data-tool="opamp" data-keywords="op amp opamp operational amplifier gain feedback">
+              <span class="lib-label">Op-Amp (Ideal DC)</span>
+              <canvas class="lib-3d-canvas" data-comp3d="opamp" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="probe" data-keywords="probe multimeter inspect">
+              <span class="lib-label">Probe (Live)</span>
+              <canvas class="lib-3d-canvas" data-comp3d="probe" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="ammeter" data-keywords="ammeter current meter 0 ohm">
+              <span class="lib-label">Ammeter</span>
+              <canvas class="lib-3d-canvas" data-comp3d="ammeter" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="voltmeter" data-keywords="voltmeter voltage meter">
+              <span class="lib-label">Voltmeter</span>
+              <canvas class="lib-3d-canvas" data-comp3d="voltmeter" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+            <button class="lib-item" data-tool="label" data-keywords="node label name net">
+              <span class="lib-label">Node Label</span>
+              <canvas class="lib-3d-canvas" data-comp3d="label" width="92" height="30" aria-hidden="true"></canvas>
+            </button>
+          </div>
+
+          <div class="lib-group lib-group-presets" data-group="presets">
+            <div class="lib-group-title lib-group-title-flex">
+              <span>Course Circuits (DC)</span>
+              <span class="badge-dc">DC ONLY</span>
+            </div>
+            <div id="preset-list" class="preset-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Interactive Schematic Canvas -->
+      <section class="canvas-stage" aria-label="Schematic Canvas">
+        <canvas id="schematic-canvas"></canvas>
+
+        <!-- Interactive 3D Breadboard Circuit Stage -->
+        <div id="view-3d-stage" class="view-3d-stage hidden" aria-label="3D Breadboard Circuit View">
+          <canvas id="canvas-3d-circuit" class="canvas-3d-circuit"></canvas>
+          <div id="view-3d-values-corner" class="view-3d-values-corner"></div>
+          <div class="view-3d-controls">
+            <select id="sel-3d-attach-type" class="view-3d-select" aria-label="Component to attach in 3D">
+              <option value="resistor">Resistor (1kΩ)</option>
+              <option value="capacitor">Capacitor (470µF)</option>
+              <option value="switch">SPST Switch</option>
+              <option value="pushbutton">Pushbutton</option>
+              <option value="dpdt">DPDT Switch</option>
+              <option value="relay">DC Relay</option>
+              <option value="vsource">Voltage Source (12V)</option>
+              <option value="ground">Ground (0V)</option>
+            </select>
+            <button id="btn-3d-attach" class="view-3d-pill view-3d-pill-add" title="Attach selected component onto the 3D breadboard">+ Attach</button>
+            <button id="btn-3d-remove" class="view-3d-pill view-3d-pill-rem" title="Remove currently selected 3D component (Del)">Remove</button>
+            <button id="btn-3d-reset" class="view-3d-pill" title="Reset 3D camera angle &amp; fit">Reset View</button>
+            <button id="btn-3d-orbit" class="view-3d-pill" title="Toggle gentle auto-orbit">Auto-Orbit</button>
+            <button id="btn-3d-close" class="view-3d-pill view-3d-pill-exit" title="Return to 2D Schematic">2D Schematic</button>
+          </div>
+          <div class="view-3d-hint">Drag component to move &bull; Click to select or flip switch &bull; Use + Attach / Remove to modify 3D board &bull; Drag space to rotate</div>
+        </div>
+
+        <!-- Probe Readout HUD (visible when Probe tool is active) -->
+        <div id="probe-hud" class="probe-hud hidden"></div>
+
+        <!-- Error Banner Overlay (only visible on solver errors) -->
+        <div id="canvas-error-banner" class="canvas-error-banner hidden" role="alert">
+          <div class="err-icon">!</div>
+          <div class="err-body">
+            <div id="canvas-error-title" class="err-title"></div>
+            <div id="canvas-error-msg" class="err-msg"></div>
+          </div>
+        </div>
+
+        <!-- Selected Component Floating Inspector -->
+        <div id="inspector-bar" class="inspector-bar hidden">
+          <div class="insp-title">
+            <span id="insp-ref" class="insp-ref">R1</span>
+            <span id="insp-type" class="insp-type">Resistor</span>
+          </div>
+          <div id="insp-value-group" class="insp-field">
+            <label for="insp-value-input" id="insp-value-label">Value:</label>
+            <input id="insp-value-input" type="text" class="insp-input" />
+            <span id="insp-value-unit" class="insp-unit">Ω</span>
+            <select id="insp-watt-select" class="insp-select hidden" title="Component max power rating before burnout">
+              <option value="0.025">25 mW</option>
+              <option value="0.125">0.125 W</option>
+              <option value="0.25" selected>0.25 W</option>
+              <option value="0.5">0.5 W</option>
+              <option value="1">1 W</option>
+            </select>
+            <button id="insp-apply-btn" class="insp-btn insp-btn-primary">Apply</button>
+            <button id="insp-repair-btn" class="insp-btn insp-btn-accent hidden" title="Replace burned-out component fuse">Replace Fuse</button>
+          </div>
+          <div id="insp-switch-group" class="insp-field hidden">
+            <button id="insp-switch-toggle" class="insp-btn insp-btn-accent">Flip Switch</button>
+          </div>
+          <div class="insp-actions">
+            <button id="insp-rotate-btn" class="insp-btn" title="Rotate 90° (R)">Rotate</button>
+            <button id="insp-flip-btn" class="insp-btn" title="Flip polarity (F)">Flip +/-</button>
+            <button id="insp-delete-btn" class="insp-btn insp-btn-danger" title="Delete (Del)">Delete</button>
+          </div>
+        </div>
+
+        <!-- Inline Double-Click Quick Edit Popover -->
+        <div id="inline-editor" class="inline-editor hidden">
+          <div class="inline-editor-header">
+            <span id="inline-editor-title">Edit R1</span>
+            <button id="inline-editor-close" class="inline-close" aria-label="Close">×</button>
+          </div>
+          <form id="inline-editor-form" class="inline-editor-body">
+            <label for="inline-value-input" id="inline-value-label">Resistance (e.g. 1k, 4.7k, 2.2M)</label>
+            <input id="inline-value-input" type="text" autocomplete="off" />
+            <div class="inline-editor-footer">
+              <span class="inline-hint">Accepts k, M, m, µ</span>
+              <button type="submit" class="insp-btn insp-btn-primary">Set</button>
+            </div>
+          </form>
+        </div>
+
+        <!--Toast Notification -->
+        <div id="toast" class="toast hidden"></div>
+      </section>
+
+      <!-- Right Panel: Dark Simulation Results -->
+      <aside class="sidebar-right" aria-label="Simulation Results">
+        <div class="results-header">
+          <span>SIMULATION RESULTS</span>
+          <div class="results-header-actions">
+            <button id="btn-export-csv" class="res-icon-btn" title="Download results report (.csv / .txt)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button id="btn-copy-results" class="res-icon-btn" title="Copy formatted results to clipboard">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navy-Blue & Black Voltage-Proportional Current Speedbar (Right Side) -->
+        <div class="speedbar-widget" title="Small current dot speed proportional to circuit voltage">
+          <div class="speedbar-top">
+            <div class="speedbar-icon-wrap" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#05070b" stroke="#1e3a8a" stroke-width="1.6"/>
+                <path d="M5 13h3.2l2-5.5 3 9 2.3-5 1.5 1.5H19" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="19" cy="13" r="1.5" fill="#93c5fd"/>
+              </svg>
+            </div>
+            <div class="speedbar-meta">
+              <div class="speedbar-title">CURRENT SPEEDBAR</div>
+              <div id="speedbar-readout" class="speedbar-readout">12.0 V · 4.000 mA</div>
+            </div>
+            <span id="speedbar-mult" class="speedbar-mult">1.0×</span>
+          </div>
+          <div class="speedbar-controls">
+            <div class="speedbar-meter-track">
+              <div id="speedbar-fill" class="speedbar-meter-fill" style="width: 48%"></div>
+            </div>
+            <input id="speedbar-slider" class="speedbar-slider" type="range" min="0.05" max="16" step="0.05" value="1.0" aria-label="Simulation current speed multiplier (0.05x to 16x)" />
+            <div class="speedbar-scale-row">
+              <span>0.05×</span>
+              <span>1.0×</span>
+              <span>8×</span>
+              <span>16×</span>
+            </div>
+          </div>
+          <div class="viz-toggles">
+            <button id="btn-heat-flow" class="viz-pill active" title="Toggle orange/amber Heat Dissipation dot animation across resistive branches">🔥 Heat Flow</button>
+            <button id="btn-pulse-map" class="viz-pill active" title="Toggle live Pulse Map across nodes & branches">〰 Pulse Map</button>
+          </div>
+        </div>
+
+        <div id="results-body" class="results-body">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <!-- Collapsible AI Copilot Drawer (Right Side Overlay) -->
+        <div id="copilot-panel" class="copilot-panel hidden" aria-label="CircuitSim AI Copilot">
+          <div class="copilot-header">
+            <div class="copilot-title">
+              <span class="copilot-badge">AI</span>
+              <span>CircuitSim Copilot</span>
+            </div>
+            <button id="btn-copilot-close" class="inline-close" aria-label="Close AI Copilot">×</button>
+          </div>
+          <div id="copilot-messages" class="copilot-messages"></div>
+          <div class="copilot-chips">
+            <button class="copilot-chip" data-prompt="Explain this circuit">Explain circuit</button>
+            <button class="copilot-chip" data-prompt="Check errors and fix">Diagnose / Fix</button>
+            <button class="copilot-chip" data-prompt="Build inverting op-amp">Op-Amp circuit</button>
+            <button class="copilot-chip" data-prompt="Explain G·V = I for viva">Viva guide</button>
+          </div>
+          <form id="copilot-form" class="copilot-form">
+            <input id="copilot-input" type="text" placeholder="Ask AI about nodes, Op-Amp, or build a circuit..." autocomplete="off" />
+            <button type="submit" class="insp-btn insp-btn-primary">Send</button>
+          </form>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar">
+      <div class="status-left">
+        <span class="status-item">
+          <span id="status-dot" class="status-dot converged"></span>
+          <span>Status: <strong id="status-text">Simulation converged</strong></span>
+        </span>
+        <span class="status-sep">|</span>
+        <button id="status-solver-link" class="status-link" title="Inspect G·V = I Matrix">Solver: G·V = I</button>
+        <span class="status-sep">|</span>
+        <span id="status-time" class="status-item">Time: 0.00 ms</span>
+        <span class="status-sep">|</span>
+        <span id="status-nodes" class="status-item">Nodes: 0</span>
+        <span class="status-sep">|</span>
+        <span id="status-anim" class="status-item">Animation: Live</span>
+      </div>
+
+      <div class="status-right">
+        <div class="zoom-controls">
+          <button id="btn-zoom-out" class="zoom-btn" title="Zoom out (∞)">−</button>
+          <button id="btn-zoom-reset" class="zoom-readout" title="Click to set 100% zoom">Zoom: 100%</button>
+          <button id="btn-zoom-in" class="zoom-btn" title="Zoom in (∞)">+</button>
+          <button id="btn-zoom-fit" class="zoom-btn" title="Fit entire schematic in view">Fit</button>
+          <button id="btn-fix-circuit" class="zoom-btn zoom-btn-fix" title="Auto-fix circuit errors (missing ground / invalid value) or fix view to 100%">Fix</button>
+        </div>
+        <span class="status-sep">|</span>
+        <span class="status-grid">🔍 Grid: 20 px</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal: Check My Answer Mode -->
+  <div id="modal-check-answer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="check-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="check-modal-title">Check My Answer Mode</h2>
+        <button class="modal-close" data-close-modal="modal-check-answer">×</button>
+      </div>
+      <div class="modal-content">
+        <p class="modal-desc">
+          Enter your hand-calculated node voltages and branch currents below (supports units like <code>4m</code>, <code>4mA</code>, <code>8V</code>, or <code>0.004</code>), then verify against the MNA solver.
+        </p>
+        <div id="check-answer-grid" class="check-grid"></div>
+        <div id="check-answer-summary" class="check-summary hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-clear-check" class="modal-btn">Clear Inputs</button>
+        <button id="btn-run-check" class="modal-btn modal-btn-primary">Verify Hand Calculations</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: G·V = I Matrix & Viva Inspector -->
+  <div id="modal-matrix" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="matrix-modal-title">
+    <div class="modal-card modal-wide modal-dark">
+      <div class="modal-header">
+        <h2 id="matrix-modal-title">Nodal Analysis Solver Inspector (G·V = I / MNA)</h2>
+        <button class="modal-close" data-close-modal="modal-matrix">×</button>
+      </div>
+      <div id="matrix-modal-content" class="modal-content"></div>
+      <div class="modal-footer">
+        <button class="modal-btn modal-btn-primary" data-close-modal="modal-matrix">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">Simulator Settings</h2>
+        <button class="modal-close" data-close-modal="modal-settings">×</button>
+      </div>
+      <div class="modal-content settings-list">
+        <label class="setting-row">
+          <span>Show live moving current dots on wires</span>
+          <input type="checkbox" id="set-animate-dots" checked />
+        </label>
+        <label class="setting-row">
+          <span>Show node voltage callouts (blue)</span>
+          <input type="checkbox" id="set-show-voltages" checked />
+        </label>
+        <label class="setting-row">
+          <span>Show branch current labels &amp; arrows (red)</span>
+          <input type="checkbox" id="set-show-currents" checked />
+        </label>
+        <label class="setting-row">
+          <span>Auto-solve circuit on every edit</span>
+          <input type="checkbox" id="set-auto-solve" checked />
+        </label>
+        <label class="setting-row">
+          <span>Default resistor wattage rating (burnout limit)</span>
+          <select id="set-watt-rating">
+            <option value="0.025">25 mW (Fast Thermal Demo)</option>
+            <option value="0.125">0.125 W (1/8 W)</option>
+            <option value="0.25" selected>0.25 W (1/4 W)</option>
+            <option value="0.5">0.5 W (1/2 W)</option>
+            <option value="1">1.0 W</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Resistor symbol style</span>
+          <select id="set-resistor-style">
+            <option value="ieee" selected>IEEE Zig-Zag</option>
+            <option value="iec">IEC Rectangle</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span>Current animation convention</span>
+          <select id="set-flow-mode">
+            <option value="conventional" selected>Conventional Current (+ to −)</option>
+            <option value="electron">Electron Flow (− to +)</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-default" class="modal-btn">Reset to Default Circuit</button>
+        <button class="modal-btn modal-btn-primary" data-close-modal="modal-settings">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: One-Click Thevenin / Norton Equivalent Generator -->
+  <div id="modal-thevenin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="thev-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="thev-modal-title">One-Click Thevenin &amp; Norton Equivalent</h2>
+        <button class="modal-close" data-close-modal="modal-thevenin">×</button>
+      </div>
+      <div class="modal-content">
+        <p class="modal-desc">Select any two circuit terminals (Node A and Reference Node B) to compute the exact open-circuit voltage <code>Vth</code>, equivalent resistance <code>Rth</code>, and Norton current <code>IN</code>.</p>
+        <div class="thev-select-row">
+          <label>Terminal A (+): <select id="thev-node-a" class="thev-select"></select></label>
+          <label>Terminal B (−): <select id="thev-node-b" class="thev-select"></select></label>
+          <button id="btn-compute-thev" class="modal-btn modal-btn-primary">Calculate Equivalent</button>
+        </div>
+        <div id="thev-result-box" class="thev-result-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-build-norton" class="modal-btn" disabled>Convert to Norton (IN || Rth)</button>
+        <button id="btn-build-thevenin" class="modal-btn modal-btn-primary" disabled>Convert to Thevenin (Vth + Rth)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Circuit-from-Image & SPICE Netlist Importer -->
+  <div id="modal-import" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="import-modal-title">Circuit Importer — SPICE Netlist &amp; Schematic Image</h2>
+        <button class="modal-close" data-close-modal="modal-import">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="import-tabs">
+          <button id="tab-import-spice" class="import-tab active">SPICE Netlist</button>
+          <button id="tab-import-image" class="import-tab">Schematic Image</button>
+        </div>
+        <div id="pane-import-spice" class="import-pane">
+          <p class="modal-desc">Paste standard SPICE lines (supports <code>V</code>, <code>I</code>, <code>R</code>, <code>C</code>, <code>S</code> with units like <code>1k</code>, <code>470u</code>, <code>12</code> and ground node <code>0</code>):</p>
+          <div class="import-samples">
+            <span>Samples:</span>
+            <button type="button" class="import-sample-btn" data-sample="divider">Voltage Divider</button>
+            <button type="button" class="import-sample-btn" data-sample="rc">RC Charging</button>
+            <button type="button" class="import-sample-btn" data-sample="bridge">Wheatstone Bridge</button>
+          </div>
+          <textarea id="spice-netlist-input" class="spice-textarea" rows="7" placeholder="* Example Voltage Divider&#10;V1 n1 0 DC 12&#10;R1 n1 n2 1k&#10;R2 n2 0 2k&#10;.end"></textarea>
+          <div id="spice-import-status" class="import-status"></div>
+        </div>
+        <div id="pane-import-image" class="import-pane hidden">
+          <p class="modal-desc">Upload a clean circuit schematic image (PNG/JPG). The offline vision analyzer detects wire loops and orthogonal branches to auto-generate an editable board.</p>
+          <div class="image-upload-row">
+            <input type="file" id="image-import-input" accept="image/*" />
+          </div>
+          <div class="image-preview-wrap">
+            <canvas id="image-import-canvas" width="480" height="220"></canvas>
+          </div>
+          <div id="image-import-status" class="import-status">Select a schematic image above to detect its layout.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn" data-close-modal="modal-import">Cancel</button>
+        <button id="btn-run-import" class="modal-btn modal-btn-primary">Generate Circuit Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Help & Self-Test Verification -->
+  <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="help-modal-title">CircuitSim Pro — User Guide &amp; Solver Verification</h2>
+        <button class="modal-close" data-close-modal="modal-help">×</button>
+      </div>
+      <div class="modal-content help-body">
+        <div class="help-cols">
+          <div>
+            <h3>Keyboard Shortcuts &amp; Controls</h3>
+            <ul class="shortcut-list">
+              <li><kbd>Esc</kbd> — Return to Select tool / cancel wire</li>
+              <li><kbd>W</kbd> — Wire tool (<kbd>Space</kbd> flips L-bend corner)</li>
+              <li><kbd>R</kbd> — Rotate selected component or placement preview 90°</li>
+              <li><kbd>F</kbd> — Flip source/meter polarity (+ / −)</li>
+              <li><kbd>Del</kbd> / <kbd>Backspace</kbd> — Delete selected parts/wires</li>
+              <li><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> — Undo / Redo</li>
+              <li><kbd>Double-click</kbd> — Edit component value (e.g. <code>1k</code>, <code>4.7k</code>, <code>12V</code>)</li>
+              <li><kbd>Click Switch</kbd> — Flip switch Open / Closed live while running</li>
+              <li><kbd>Scroll</kbd> / <kbd>Right-drag</kbd> — Zoom &amp; Pan schematic canvas</li>
+            </ul>
+          </div>
+          <div>
+            <h3>DC Nodal Analysis Rules</h3>
+            <ul class="shortcut-list">
+              <li><strong>DC Only:</strong> Ideal DC voltage sources, DC current sources, resistors, wires, switches, ground, ammeters, and voltmeters.</li>
+              <li><strong>Missing Ground:</strong> Every circuit must connect at least one Ground (0.000 V) symbol.</li>
+              <li><strong>Floating Node:</strong> Every active subcircuit must have a DC conductive path to Ground.</li>
+              <li><strong>Shorted Source:</strong> Ideal voltage sources cannot be shorted directly, via closed switches/ammeters, or connected in conflicting parallel loops.</li>
+              <li><strong>Viva Ready:</strong> Click <em>Solver: G·V = I</em> in the bottom bar to inspect the live MNA matrix and KCL equations.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="selftest-box">
+          <div class="selftest-head">
+            <div>
+              <strong>Built-in Verification Suite</strong>
+              <span>Checks all 16 preset circuits against hand calculations + error detectors</span>
+            </div>
+            <button id="btn-run-selftest" class="modal-btn modal-btn-primary">Run Verification Suite</button>
+          </div>
+          <div id="selftest-output" class="selftest-output hidden"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-replay-guide" class="modal-btn">Show Guide Map</button>
+        <button class="modal-btn modal-btn-primary" data-close-modal="modal-help">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- <= 2-Second Graphic-Designer 3D Intro Splash Screen -->
+  <div id="intro-splash" class="intro-splash" aria-label="CircuitSim Pro Splash Screen">
+    <div class="splash-curtain splash-curtain-left">
+      <div class="splash-designer-bg splash-bg-left" aria-hidden="true">
+        <span class="sp-chip sp-chip-cyan" style="top:10%;left:10%">MNA · G·V=I</span>
+        <span class="sp-chip sp-chip-emerald" style="top:28%;left:6%">LIVE 3D BREADBOARD</span>
+        <span class="sp-chip sp-chip-amber" style="bottom:28%;left:9%">HEAT FLOW · I²R</span>
+        <span class="sp-chip sp-chip-pink" style="bottom:14%;left:14%">OP-AMP SOLVER</span>
+        <svg class="sp-item" style="top:6%;left:52%;width:92px;transform:rotate(-18deg)" viewBox="0 0 120 46"><rect x="0" y="20" width="120" height="6" rx="2" fill="#cbd5e1"/><rect x="26" y="8" width="68" height="30" rx="9" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5"/><rect x="40" y="8" width="8" height="30" fill="#7c2d12"/><rect x="56" y="8" width="8" height="30" fill="#0f172a"/><rect x="72" y="8" width="8" height="30" fill="#ef4444"/></svg>
+        <svg class="sp-item" style="top:42%;left:18%;width:72px;transform:rotate(12deg)" viewBox="0 0 80 100"><rect x="26" y="4" width="28" height="10" rx="3" fill="#e2e8f0"/><rect x="14" y="14" width="52" height="80" rx="8" fill="#2563eb" stroke="#93c5fd" stroke-width="1.8"/><rect x="14" y="14" width="52" height="22" rx="6" fill="#facc15"/><path d="M40 48v18M31 57h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+        <svg class="sp-item" style="top:20%;left:36%;width:64px;transform:rotate(-10deg)" viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/><path d="M40 56V24m0 0l-12 12m12-12l12 12" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+        <svg class="sp-item" style="bottom:36%;left:44%;width:84px;transform:rotate(-12deg)" viewBox="0 0 110 70"><rect x="12" y="44" width="86" height="16" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/><circle cx="28" cy="44" r="7" fill="#fbbf24"/><circle cx="82" cy="44" r="7" fill="#fbbf24"/><line x1="28" y1="42" x2="74" y2="14" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/><circle cx="76" cy="13" r="6" fill="#f43f5e"/></svg>
+        <svg class="sp-item" style="bottom:12%;left:48%;width:74px;transform:rotate(14deg)" viewBox="0 0 90 90"><circle cx="45" cy="45" r="36" fill="#1e293b" stroke="#22d3ee" stroke-width="2.5"/><path d="M22 45h12l7-18 8 36 8-24 6 6h9" stroke="#4ade80" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>
+        <svg class="sp-item" style="top:64%;left:6%;width:62px;transform:rotate(18deg)" viewBox="0 0 70 70"><rect x="14" y="14" width="42" height="42" rx="8" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/><circle cx="35" cy="35" r="11" fill="#ecfdf5"/></svg>
+      </div>
+    </div>
+    <div class="splash-curtain splash-curtain-right">
+      <div class="splash-designer-bg splash-bg-right" aria-hidden="true">
+        <span class="sp-chip sp-chip-violet" style="top:11%;right:10%">V-I &amp; P GRAPHS</span>
+        <span class="sp-chip sp-chip-cyan" style="top:30%;right:7%">AI COPILOT · PDF</span>
+        <span class="sp-chip sp-chip-amber" style="bottom:27%;right:9%">PULSE MAP · 16×</span>
+        <span class="sp-chip sp-chip-emerald" style="bottom:13%;right:15%">16 VERIFIED LABS</span>
+        <svg class="sp-item" style="top:8%;right:48%;width:92px;transform:rotate(14deg)" viewBox="0 0 110 90"><path d="M16 12 L96 45 L16 78 Z" fill="#6366f1" stroke="#c7d2fe" stroke-width="2"/><path d="M28 32h12M34 26v12M28 58h12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <svg class="sp-item" style="top:40%;right:20%;width:76px;transform:rotate(-14deg)" viewBox="0 0 90 90"><rect x="10" y="12" width="70" height="66" rx="14" fill="#334155" stroke="#38bdf8" stroke-width="2.2"/><rect x="20" y="22" width="50" height="32" rx="6" fill="#fef3c7"/><line x1="45" y1="50" x2="60" y2="27" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <svg class="sp-item" style="top:21%;right:38%;width:68px;transform:rotate(16deg)" viewBox="0 0 80 80"><rect x="20" y="16" width="40" height="48" rx="6" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/><line x1="30" y1="64" x2="30" y2="78" stroke="#cbd5e1" stroke-width="4"/><line x1="50" y1="64" x2="50" y2="78" stroke="#cbd5e1" stroke-width="4"/></svg>
+        <svg class="sp-item" style="bottom:37%;right:44%;width:82px;transform:rotate(10deg)" viewBox="0 0 100 60"><path d="M10 30c18-24 32 24 50 0s24-16 32 0" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="30" r="6" fill="#facc15"/><circle cx="92" cy="30" r="6" fill="#4ade80"/></svg>
+        <svg class="sp-item" style="bottom:11%;right:46%;width:74px;transform:rotate(-15deg)" viewBox="0 0 90 70"><rect x="39" y="6" width="12" height="22" fill="#f59e0b"/><rect x="14" y="28" width="62" height="9" rx="3" fill="#94a3b8"/><rect x="24" y="42" width="42" height="8" rx="3" fill="#94a3b8"/><rect x="34" y="55" width="22" height="7" rx="3" fill="#94a3b8"/></svg>
+        <svg class="sp-item" style="top:63%;right:7%;width:68px;transform:rotate(-20deg)" viewBox="0 0 80 80"><polygon points="15,20 65,40 15,60" fill="#a855f7" stroke="#e9d5ff" stroke-width="2"/><line x1="65" y1="18" x2="65" y2="62" stroke="#f8fafc" stroke-width="4"/></svg>
+      </div>
+    </div>
+
+    <div class="splash-card">
+      <div class="splash-logo" aria-hidden="true">
+        <svg width="78" height="78" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="splashLogoGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#1e3a8a"/>
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#splashLogoGrad)" stroke="#38bdf8" stroke-width="2.4"/>
+          <circle cx="15" cy="32" r="3.5" fill="#38bdf8"/>
+          <circle cx="49" cy="32" r="3.5" fill="#4ade80"/>
+          <path d="M18.5 32h4.5l4-13 6.5 26 6.5-20 4 7h5" stroke="#4ade80" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="splash-title">CircuitSim Pro</h1>
+      <div class="splash-tagline-box">Interactive Real-Time DC Circuit Simulator &bull; G&middot;V = I Nodal Analysis Engine</div>
+    </div>
+
+    <div class="splash-rights-bar">ALL RIGHTS RESERVED TO OWNER : <span class="splash-owner-name">ABDULLAH QAYYUM</span></div>
+  </div>
+
+  <!-- First-Time Bright-Grey Straight Arrow Guide Map -->
+  <div id="guide-overlay" class="guide-overlay hidden" role="dialog" aria-label="First-time quick guide">
+    <svg class="guide-arrows-svg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="greyArrowHalo" markerWidth="11" markerHeight="11" refX="8" refY="4" orient="auto">
+          <polygon points="0 0, 9 4, 0 8" fill="#0f172a"/>
+        </marker>
+        <marker id="greyArrowHead" markerWidth="10" markerHeight="10" refX="7.5" refY="3.5" orient="auto">
+          <polygon points="0 0, 8.5 3.5, 0 7" fill="#f1f5f9"/>
+        </marker>
+      </defs>
+      <!-- High-Contrast Dark Halo + Bright Straight Grey Arrows -->
+      <line x1="276" y1="114" x2="248" y2="66" stroke="#0f172a" stroke-width="5.6" stroke-linecap="round" marker-end="url(#greyArrowHalo)"/>
+      <line x1="276" y1="114" x2="248" y2="66" stroke="#f1f5f9" stroke-width="3.0" stroke-linecap="round" marker-end="url(#greyArrowHead)"/>
+      <circle cx="276" cy="114" r="3.5" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.2"/>
+
+      <line x1="742" y1="68" x2="820" y2="22" stroke="#0f172a" stroke-width="5.6" stroke-linecap="round" marker-end="url(#greyArrowHalo)"/>
+      <line x1="742" y1="68" x2="820" y2="22" stroke="#f1f5f9" stroke-width="3.0" stroke-linecap="round" marker-end="url(#greyArrowHead)"/>
+      <circle cx="742" cy="68" r="3.5" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.2"/>
+
+      <line x1="254" y1="272" x2="192" y2="272" stroke="#0f172a" stroke-width="5.6" stroke-linecap="round" marker-end="url(#greyArrowHalo)"/>
+      <line x1="254" y1="272" x2="192" y2="272" stroke="#f1f5f9" stroke-width="3.0" stroke-linecap="round" marker-end="url(#greyArrowHead)"/>
+      <circle cx="254" cy="272" r="3.5" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.2"/>
+
+      <line x1="696" y1="242" x2="774" y2="242" stroke="#0f172a" stroke-width="5.6" stroke-linecap="round" marker-end="url(#greyArrowHalo)"/>
+      <line x1="696" y1="242" x2="774" y2="242" stroke="#f1f5f9" stroke-width="3.0" stroke-linecap="round" marker-end="url(#greyArrowHead)"/>
+      <circle cx="696" cy="242" r="3.5" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.2"/>
+
+      <line x1="712" y1="504" x2="862" y2="574" stroke="#0f172a" stroke-width="5.6" stroke-linecap="round" marker-end="url(#greyArrowHalo)"/>
+      <line x1="712" y1="504" x2="862" y2="574" stroke="#f1f5f9" stroke-width="3.0" stroke-linecap="round" marker-end="url(#greyArrowHead)"/>
+      <circle cx="712" cy="504" r="3.5" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.2"/>
+    </svg>
+
+    <div class="guide-callout" style="top: 115px; left: 26%; max-width: 182px;">
+      <span class="guide-tag">1. Tools &amp; Run</span>
+      <span>Place parts, wire, undo/redo, run.</span>
+    </div>
+
+    <div class="guide-callout" style="top: 52px; right: 26%; max-width: 182px;">
+      <span class="guide-tag">2. Report, 3D &amp; AI</span>
+      <span>PDF, 3D View, dark mode, AI.</span>
+    </div>
+
+    <div class="guide-callout" style="top: 42%; left: 256px; max-width: 178px;">
+      <span class="guide-tag">3. Library</span>
+      <span>3D tilted parts &amp; 16 DC labs.</span>
+    </div>
+
+    <div class="guide-callout" style="top: 37%; right: 312px; max-width: 182px;">
+      <span class="guide-tag">4. Speed &amp; Graphs</span>
+      <span>0.05×–16× flow, Heat &amp; V-I/P.</span>
+    </div>
+
+    <div class="guide-callout" style="bottom: 94px; right: 312px; max-width: 182px;">
+      <span class="guide-tag">5. Canvas &amp; Fix</span>
+      <span>Click switches, ∞ zoom, auto-Fix.</span>
+    </div>
+
+    <button id="btn-guide-dismiss" class="guide-dismiss-btn" title="Close guide">
+      <span>✕</span> I know how to use
+    </button>
+  </div>
+
+  <script src="solver.js"></script>
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
